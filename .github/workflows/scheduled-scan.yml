@@ -23,7 +23,7 @@ jobs:
             -l /work/targets.txt -severity medium,high,critical -o /work/report/nuclei.txt -silent || true
           echo "## Findings" >> "$GITHUB_STEP_SUMMARY"
           if [ -s report/nuclei.txt ]; then cat report/nuclei.txt >> "$GITHUB_STEP_SUMMARY"; else echo "No finding." >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nuclei-report
           path: report/
