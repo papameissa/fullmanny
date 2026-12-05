@@ -7,7 +7,7 @@ DOMAIN=$(grep '^DOMAIN=' "$ROOT/.env" | cut -d= -f2)
 
 names="auth status traefik www"
 for d in "$ROOT"/apps/*/; do
-  n=$(basename "$d"); [ "$n" = "_template" ] || names="$names $n"
+  n=$(basename "$d"); case "$n" in _template|fullmanny) ;; *) names="$names $n" ;; esac
 done
 
 block="# BEGIN secure-stack"$'\n'"127.0.0.1 $DOMAIN"$'\n'
