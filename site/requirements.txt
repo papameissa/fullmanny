@@ -1,5 +1,5 @@
 # Minimum versions without known vulnerabilities; Dependabot proposes upgrades
-flask>=3.1.1
+flask>=3.1.3
 gunicorn>=23.0.0
 hvac>=2.3.0
 psycopg[binary]>=3.2.0
