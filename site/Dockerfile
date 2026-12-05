@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 # The root filesystem is read-only: anything written under $HOME (gunicorn control socket) goes to the tmpfs
 ENV HOME=/tmp \
