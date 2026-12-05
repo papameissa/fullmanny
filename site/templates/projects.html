@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Projets{% endblock %}
+{% block content %}
+<h1>Projets</h1>
+<p class="lead">Chaque projet est publié sur GitHub avec son code, sa documentation et son pipeline.
+   Le badge indique s'il a été testé de bout en bout.</p>
+<div class="grid">
+  {% for p in projects %}{% include "_card.html" %}{% endfor %}
+</div>
+{% endblock %}

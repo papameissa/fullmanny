@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+<h1>Administration</h1>
+<p class="lead">Connecté via Authentik en tant que <strong>{{ user }}</strong>.</p>
+<h2>Messages reçus</h2>
+{% if messages %}
+<table>
+  <thead><tr><th>Date</th><th>Nom</th><th>E-mail</th><th>Message</th></tr></thead>
+  <tbody>
+  {% for name, email, body, created in messages %}
+    <tr><td>{{ created.strftime('%d/%m/%Y %H:%M') if created.strftime is defined else created }}</td>
+        <td>{{ name }}</td><td>{{ email }}</td><td>{{ body }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Aucun message.</p>
+{% endif %}
+{% endblock %}

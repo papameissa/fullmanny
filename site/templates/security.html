@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Sécurité en direct{% endblock %}
+{% block content %}
+<h1>Sécurité en direct</h1>
+<p class="lead">Ce site tourne sur la plateforme qu'il présente. Ces données sont lues à l'instant
+   (mise à jour toutes les 30 secondes, dernière à {{ live.checked_at }}).</p>
+
+<div class="grid">
+  <article class="card">
+    <h3><span class="dot {{ 'up' if live.crowdsec.ok else 'down' }}"></span> CrowdSec</h3>
+    <p class="big">{{ live.crowdsec.active_bans }}</p>
+    <p>adresses bloquées en ce moment, après analyse des journaux de Traefik.</p>
+  </article>
+  <article class="card">
+    <h3><span class="dot {{ 'up' if live.vault.ok else 'down' }}"></span> HashiCorp Vault</h3>
+    {% if live.vault.ok %}
+      <p>Version {{ live.vault.version }}, descellé.</p>
+      <p>Ce site lit sa base avec le compte temporaire <code>{{ live.vault.db_user }}</code>,
+         valable encore <strong>{{ live.vault.ttl_minutes }} min</strong>.</p>
+    {% else %}<p>Indisponible ou scellé.</p>{% endif %}
+  </article>
+  <article class="card">
+    <h3><span class="dot {{ 'up' if live.authentik.ok else 'down' }}"></span> Authentik</h3>
+    <p>L'espace d'administration exige une connexion unique avec double authentification,
+       vérifiée par Traefik avant que la requête n'atteigne le site.</p>
+  </article>
+</div>
+
+<h2>Dernières adresses bloquées</h2>
+{% if live.crowdsec.recent %}
+<table>
+  <thead><tr><th>Adresse (masquée)</th><th>Comportement détecté</th><th>Durée restante</th></tr></thead>
+  <tbody>
+  {% for d in live.crowdsec.recent %}
+    <tr><td><code>{{ d.ip }}</code></td><td>{{ d.scenario }}</td><td>{{ d.duration }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Aucune adresse bloquée pour le moment.</p>
+{% endif %}
+
+<h2>Protections actives sur cette page</h2>
+<ul>
+  <li>HTTPS obligatoire, TLS 1.2 minimum, HSTS</li>
+  <li>Content-Security-Policy stricte : aucun script externe</li>
+  <li>Aucun mot de passe dans le code, l'image ou l'environnement du conteneur</li>
+  <li>Conteneur en lecture seule, sans privilèges</li>
+</ul>
+{% endblock %}

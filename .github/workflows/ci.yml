@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint and infrastructure checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secrets in Git history (Gitleaks)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact -v
+      - name: Tools
+        run: pip install yamllint ansible-core
+      - name: YAML
+        run: yamllint -c .yamllint.yml .
+      - name: Shell scripts
+        run: shellcheck -S warning scripts/*.sh tests/*.sh apps/fullmanny/db-init/*.sh
+      - name: Compose files (local and prod modes)
+        run: |
+          make env
+          make config
+          docker compose -f compose.yml $(for f in apps/*/compose.yml; do printf -- '-f %s ' "$f"; done) config -q
+          MODE=prod ACME_EMAIL=ci@example.com python3 scripts/render.py
+      - name: Ansible syntax
+        working-directory: infra/ansible
+        run: |
+          ansible-galaxy collection install -r requirements.yml
+          cp vars/secrets.example.yml vars/secrets.yml
+          cp inventory.example.ini inventory.ini
+          ansible-playbook site.yml --syntax-check
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform format and validation
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate
+      - name: Misconfigurations (Trivy)
+        run: docker run --rm -v "$PWD:/src" aquasec/trivy:latest config --exit-code 1 --severity HIGH,CRITICAL /src
+
+  site:
+    name: Site code (tests, SAST, dependencies, image)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: pip install -r site/requirements.txt pytest bandit pip-audit
+      - name: Unit tests
+        run: python -m pytest -q site/tests
+      - name: Static analysis (Bandit, medium and above)
+        run: bandit -r site -x site/tests -ll
+      - name: Vulnerable dependencies (pip-audit)
+        run: pip-audit -r site/requirements.txt
+      - name: Build the image
+        run: docker build -t fullmanny-site:ci site
+      - name: Image vulnerabilities (Trivy, fixable HIGH and CRITICAL)
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest
+          image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed fullmanny-site:ci
+
+  e2e:
+    name: Full platform end-to-end + DAST
+    needs: [lint, site]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the platform (local mode)
+        run: make setup
+      - name: End-to-end checks
+        run: make e2e
+      - name: Backup then restore into a throwaway database
+        run: make backup && make restore-test
+      - name: OWASP ZAP baseline
+        run: make zap
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-report
+          path: reports/zap/
+      - name: Logs on failure
+        if: failure()
+        run: |
+          make ps
+          docker logs --tail 80 fullmanny
+          docker logs --tail 80 traefik
+          docker logs --tail 40 vault
+          docker logs --tail 40 crowdsec
+      - name: Cleanup
+        if: always()
+        run: make clean

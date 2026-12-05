@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('project_list') }}">← Projets</a></p>
+<h1>{{ project.title }}</h1>
+<p class="lead">{{ project.tagline }}</p>
+<span class="badge {{ project.status }}">{{ 'Testé' if project.status == 'tested' else 'En cours de test' }}</span>
+
+<h2>Le problème</h2>
+<p>{{ project.problem }}</p>
+<h2>Ce que j'ai construit</h2>
+<p>{{ project.what }}</p>
+<h2>Résultats</h2>
+<ul>{% for r in project.results %}<li>{{ r }}</li>{% endfor %}</ul>
+<h2>Technologies</h2>
+<ul class="tags">{% for t in project.stack %}<li>{{ t }}</li>{% endfor %}</ul>
+<p><a class="button" href="{{ project.repo }}" rel="noopener">Code sur GitHub</a></p>
+{% endblock %}

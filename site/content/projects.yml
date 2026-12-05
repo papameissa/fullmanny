@@ -1,0 +1,89 @@
+# Portfolio content. Update "status" as each project is tested: tested | in-progress
+- slug: fullmanny
+  title: Fullmanny
+  tagline: Ce site, et la plateforme sécurisée qui le fait tourner
+  status: in-progress
+  repo: https://github.com/papameissa/fullmanny
+  stack: [Traefik, CrowdSec AppSec, Authentik, HashiCorp Vault, PostgreSQL, Flask, GitHub Actions]
+  problem: >-
+    Montrer des projets de sécurité, c'est bien ; les faire tourner en production, sous
+    les yeux du visiteur, c'est mieux.
+  what: >-
+    Le portfolio est une application comme une autre, branchée sur le socle de sécurité :
+    HTTPS automatique, pare-feu applicatif et blocage des attaquants par CrowdSec, espace
+    admin protégé par SSO et double authentification, aucun mot de passe dans le code grâce
+    à Vault, dont les clés ne sont pas stockées sur le serveur.
+  results:
+    - La page Sécurité affiche en direct les attaques bloquées et l'état des composants
+    - Les messages de contact sont écrits avec un compte PostgreSQL temporaire émis par Vault
+    - Chaque push passe par un pipeline DevSecOps (tests, Bandit, pip-audit, Trivy, ZAP)
+
+- slug: pme-secure-stack
+  title: PME Secure Stack
+  tagline: Le socle de sécurité d'une PME, déployé en une commande
+  status: in-progress
+  repo: https://github.com/papameissa/pme-secure-stack
+  stack: [Traefik, CrowdSec, Authentik, Uptime Kuma, Restic, Trivy, Nuclei, Terraform, Ansible]
+  problem: >-
+    Une PME publie ses outils en ligne sans HTTPS correct, avec un compte par outil et
+    aucune surveillance.
+  what: >-
+    Un socle open source qui protège n'importe quelle application conteneurisée : HTTPS,
+    prévention d'intrusion, SSO, supervision, sauvegardes chiffrées et scans hebdomadaires.
+    Terraform crée le VPS, Ansible le durcit et déploie le socle.
+  results:
+    - Une application branchée avec une seule commande (make add-app)
+    - Deux chaînes de sécurité au choix, public ou protected
+    - Installation chez un nouveau client en une quinzaine de minutes
+
+- slug: secureops-platform
+  title: SecureOps Platform
+  tagline: Des secrets qui expirent tout seuls, grâce à HashiCorp Vault
+  status: in-progress
+  repo: https://github.com/papameissa/secureops-platform
+  stack: [HashiCorp Vault, PostgreSQL, AppRole, TLS, Raft]
+  problem: >-
+    Des mots de passe de base de données partagés, écrits dans le code et jamais changés.
+  what: >-
+    Vault crée pour chaque application un compte PostgreSQL en lecture seule valable une
+    heure, puis le supprime. Le mot de passe du compte technique est changé par Vault dès
+    l'installation : plus personne ne le connaît.
+  results:
+    - Aucun mot de passe dans le code, l'image ou les variables d'environnement
+    - Révocation de tous les comptes en une commande, sans interruption du service
+    - Journal d'audit de chaque accès à un secret
+
+- slug: cyberdefense-lab
+  title: CyberDefense Lab
+  tagline: Construire, attaquer et défendre un réseau d'entreprise
+  status: tested
+  repo: https://github.com/papameissa/Cyberdefense-lab
+  stack: [Containerlab, FRR OSPF, iptables, Suricata, Elasticsearch, Kibana, Filebeat, GitHub Actions]
+  problem: >-
+    Une attaque passe inaperçue quand le réseau et l'application ne parlent pas le même
+    langage.
+  what: >-
+    Un réseau segmenté (Internet, DMZ, LAN), un portail web protégé par un pipeline
+    DevSecOps, un IDS Suricata avec des règles maison et un SOC sous ELK avec alertes
+    automatiques et rapport d'incident.
+  results:
+    - 9 détections sur 9 lors du scénario d'attaque
+    - Attaquant bloqué au 6e essai de force brute
+    - Corrélation à 2 secondes près entre l'alerte réseau et le blocage applicatif
+    - 3 bugs réels diagnostiqués et corrigés (Suricata, permissions, règles Kibana)
+
+- slug: netdevops-lab
+  title: NetDevOps Lab
+  tagline: Un réseau d'entreprise géré comme du code
+  status: tested
+  repo: https://github.com/papameissa/netdevops-lab
+  stack: [Containerlab, FRR OSPF, Ansible, Jinja2, iptables, Nmap, GitHub Actions]
+  problem: >-
+    Des configurations réseau modifiées à la main, sans historique ni contrôle.
+  what: >-
+    Trois routeurs OSPF authentifiés, configurés par Ansible à partir de modèles, et un
+    pipeline qui bloque toute configuration non sécurisée avant son déploiement.
+  results:
+    - Convergence OSPF vérifiée automatiquement
+    - Interface d'administration filtrée après durcissement, prouvée par scan Nmap
+    - Bug de router-id OSPF diagnostiqué et corrigé dans le playbook

@@ -1,0 +1,213 @@
+# Fullmanny platform: security stack + secrets manager. Apps live in apps/<name>/compose.yml.
+name: fullmanny
+
+x-authentik-env: &authentik-env
+  AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?Run make env}
+  AUTHENTIK_POSTGRESQL__HOST: authentik-db
+  AUTHENTIK_POSTGRESQL__USER: authentik
+  AUTHENTIK_POSTGRESQL__NAME: authentik
+  AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_PG_PASSWORD:?Run make env}
+  AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+  AUTHENTIK_WEB__BASE_URL: https://auth.${DOMAIN}
+  # Only Traefik's network may set X-Forwarded-* headers
+  AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS: 172.31.0.0/24
+  AUTHENTIK_BOOTSTRAP_EMAIL: ${AUTHENTIK_BOOTSTRAP_EMAIL}
+  AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD}
+  AUTHENTIK_BOOTSTRAP_TOKEN: ${AUTHENTIK_BOOTSTRAP_TOKEN}
+
+services:
+  traefik:
+    image: traefik:${TRAEFIK_TAG:-v3.7}
+    container_name: traefik
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./generated/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./config/traefik/dynamic:/etc/traefik/dynamic:ro
+      - traefik-acme:/acme
+      - traefik-logs:/var/log/traefik
+    networks:
+      edge:
+        ipv4_address: 172.31.0.2
+      docker-api:
+    depends_on:
+      - socket-proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.dashboard.rule=Host(`traefik.${DOMAIN}`)
+      - traefik.http.routers.dashboard.service=api@internal
+      - traefik.http.routers.dashboard.middlewares=protected@file
+      # CrowdSec bouncer, shared by every router through the protected/public chains
+      - traefik.http.middlewares.crowdsec.plugin.bouncer.enabled=true
+      - traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecMode=stream
+      - traefik.http.middlewares.crowdsec.plugin.bouncer.updateIntervalSeconds=15
+      - traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecLapiHost=crowdsec:8080
+      - traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecLapiKey=${CROWDSEC_BOUNCER_KEY}
+      # WAF: requests are also inspected by CrowdSec AppSec (SQLi, XSS, known CVEs).
+      # Fail closed: if the WAF is down or errors, requests are refused rather than let through.
+      - traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecAppsecEnabled=true
+      - traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecAppsecHost=crowdsec:7422
+      - traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecAppsecFailureBlock=true
+      - traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecAppsecUnreachableBlock=true
+      # Authentik domain-level forward auth: one login for every protected app
+      - traefik.http.middlewares.authentik.forwardauth.address=http://authentik-server:9000/outpost.goauthentik.io/auth/traefik
+      - traefik.http.middlewares.authentik.forwardauth.trustForwardHeader=true
+      - traefik.http.middlewares.authentik.forwardauth.authResponseHeaders=X-authentik-username,X-authentik-groups,X-authentik-email,X-authentik-name,X-authentik-uid
+
+  # Read-only gate to the Docker API: Traefik can list containers, but cannot create,
+  # exec into or delete anything, so a Traefik compromise does not become host root.
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:${SOCKET_PROXY_TAG:-latest}
+    container_name: socket-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      NETWORKS: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-api
+
+  crowdsec:
+    image: crowdsecurity/crowdsec:${CROWDSEC_TAG:-latest}
+    container_name: crowdsec
+    restart: unless-stopped
+    environment:
+      COLLECTIONS: >-
+        crowdsecurity/traefik crowdsecurity/http-cve
+        crowdsecurity/base-http-scenarios crowdsecurity/whitelist-good-actors
+        crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
+      BOUNCER_KEY_traefik: ${CROWDSEC_BOUNCER_KEY:?Run make env}
+    volumes:
+      - ./config/crowdsec/acquis.yaml:/etc/crowdsec/acquis.d/traefik.yaml:ro
+      - ./config/crowdsec/appsec.yaml:/etc/crowdsec/acquis.d/appsec.yaml:ro
+      - traefik-logs:/var/log/traefik:ro
+      - crowdsec-data:/var/lib/crowdsec/data
+      - crowdsec-config:/etc/crowdsec
+    networks:
+      - edge
+
+  authentik-db:
+    image: postgres:16-alpine
+    container_name: authentik-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${AUTHENTIK_PG_PASSWORD}
+    volumes:
+      - authentik-db:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authentik -d authentik"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  authentik-server:
+    image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.8.5}
+    container_name: authentik-server
+    restart: unless-stopped
+    command: server
+    environment: *authentik-env
+    networks:
+      - edge
+      - backend
+    depends_on:
+      authentik-db:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=edge
+      - traefik.http.routers.authentik.rule=Host(`auth.${DOMAIN}`)
+      - traefik.http.routers.authentik.middlewares=public@file
+      - traefik.http.routers.authentik.service=authentik
+      # Outpost endpoints must answer on every protected host
+      - traefik.http.routers.authentik-outpost.rule=PathPrefix(`/outpost.goauthentik.io/`)
+      - traefik.http.routers.authentik-outpost.priority=1000
+      - traefik.http.routers.authentik-outpost.service=authentik
+      - traefik.http.services.authentik.loadbalancer.server.port=9000
+
+  authentik-worker:
+    image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.8.5}
+    container_name: authentik-worker
+    restart: unless-stopped
+    command: worker
+    environment: *authentik-env
+    networks:
+      - backend
+    depends_on:
+      authentik-db:
+        condition: service_healthy
+
+  vault:
+    image: hashicorp/vault:${VAULT_TAG:-1.18}
+    container_name: vault
+    restart: unless-stopped
+    command: ["server"]
+    cap_add:
+      - IPC_LOCK
+    environment:
+      VAULT_ADDR: https://127.0.0.1:8200
+      VAULT_CACERT: /vault/tls/ca.crt
+    volumes:
+      - ./vault/config:/vault/config:ro
+      - ./secrets/tls:/vault/tls:ro
+      - vault-data:/vault/file
+      - vault-logs:/vault/logs
+      - ./backups:/vault/backup
+    # Admin access only from the host; apps reach Vault on the secrets network
+    ports:
+      - "127.0.0.1:8200:8200"
+    networks:
+      secrets:
+        ipv4_address: 172.32.0.10
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:${UPTIME_KUMA_TAG:-1}
+    container_name: uptime-kuma
+    restart: unless-stopped
+    volumes:
+      - uptime-kuma:/app/data
+    networks:
+      - edge
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.status.rule=Host(`status.${DOMAIN}`)
+      - traefik.http.routers.status.middlewares=protected@file
+      - traefik.http.services.status.loadbalancer.server.port=3001
+
+networks:
+  edge:
+    name: edge
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24
+  backend:
+    name: backend
+  # No Internet access, no other members: only Traefik can reach the socket proxy
+  docker-api:
+    name: docker-api
+    internal: true
+  # Only services that talk to Vault join this network; AppRoles are bound to fixed IPs
+  secrets:
+    name: secrets
+    ipam:
+      config:
+        - subnet: 172.32.0.0/24
+
+volumes:
+  vault-data:
+  vault-logs:
+  traefik-acme:
+  traefik-logs:
+  crowdsec-data:
+  crowdsec-config:
+  authentik-db:
+  uptime-kuma:

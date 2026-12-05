@@ -1,0 +1,9 @@
+---
+domain: fullmanny.example.com
+acme_email: admin@client.example.com
+admin_email: admin@client.example.com
+stack_repo: https://github.com/papameissa/fullmanny.git
+stack_version: main
+stack_dir: /opt/fullmanny
+# S3-compatible repository for off-site backups; empty keeps them on the server
+restic_repository: ""

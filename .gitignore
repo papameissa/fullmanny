@@ -1,0 +1,13 @@
+.env
+generated/
+backups/
+reports/
+apps-data/
+infra/ansible/inventory.ini
+infra/ansible/vars/secrets.yml
+infra/terraform/.terraform/
+infra/terraform/*.tfstate*
+infra/terraform/terraform.tfvars
+secrets/
+site/.pytest_cache/
+__pycache__/

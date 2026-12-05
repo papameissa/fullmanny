@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Réseau · Cybersécurité · DevSecOps</p>
+  <h1>Papa Meissa Ndiaye</h1>
+  <p class="lead">Étudiant en réseau et sécurité informatique à l'ISI Dakar, fondateur d'AYMEI TECH.
+     Je conçois des infrastructures qui se déploient, se défendent et se surveillent toutes seules.</p>
+  <div class="actions">
+    <a class="button" href="{{ url_for('project_list') }}">Voir les projets</a>
+    <a class="button ghost" href="{{ url_for('security') }}">Sécurité en direct</a>
+  </div>
+</section>
+
+<section class="live-strip" aria-label="État de la plateforme">
+  <div class="stat"><span class="value">{{ live.crowdsec.active_bans }}</span><span class="label">adresses bloquées en ce moment</span></div>
+  <div class="stat"><span class="dot {{ 'up' if live.vault.ok else 'down' }}"></span><span class="label">Vault {{ 'actif' if live.vault.ok else 'indisponible' }}</span></div>
+  <div class="stat"><span class="dot {{ 'up' if live.authentik.ok else 'down' }}"></span><span class="label">SSO {{ 'actif' if live.authentik.ok else 'indisponible' }}</span></div>
+  <div class="stat"><span class="value small">CCNA 1 &amp; 2</span><span class="label">Cisco Networking Academy</span></div>
+</section>
+
+<section>
+  <h2>Projets récents</h2>
+  <div class="grid">
+    {% for p in projects %}{% include "_card.html" %}{% endfor %}
+  </div>
+  <p><a href="{{ url_for('project_list') }}">Tous les projets →</a></p>
+</section>
+{% endblock %}

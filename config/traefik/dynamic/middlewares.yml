@@ -1,0 +1,32 @@
+http:
+  middlewares:
+    secure-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        contentTypeNosniff: true
+        customFrameOptionsValue: SAMEORIGIN
+        referrerPolicy: strict-origin-when-cross-origin
+        permissionsPolicy: "camera=(), microphone=(), geolocation=()"
+        customResponseHeaders:
+          Server: ""
+          X-Powered-By: ""
+
+    # Apps choose one chain: public (anyone) or protected (SSO + MFA required)
+    public:
+      chain:
+        middlewares:
+          - secure-headers
+          - crowdsec@docker
+
+    protected:
+      chain:
+        middlewares:
+          - secure-headers
+          - crowdsec@docker
+          - authentik@docker
+
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12

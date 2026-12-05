@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Fullmanny{% endblock %} · Papa Meissa Ndiaye</title>
+  <meta name="description" content="Portfolio de Papa Meissa Ndiaye : réseau, cybersécurité et DevSecOps.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">full<span>manny</span></a>
+    <nav>
+      <a href="{{ url_for('project_list') }}" {% if request.endpoint in ('project_list', 'project_detail') %}aria-current="page"{% endif %}>Projets</a>
+      <a href="{{ url_for('security') }}" {% if request.endpoint == 'security' %}aria-current="page"{% endif %}>Sécurité en direct</a>
+      <a href="{{ url_for('contact') }}" {% if request.endpoint == 'contact' %}aria-current="page"{% endif %}>Contact</a>
+    </nav>
+  </header>
+  <main>
+    {% with messages = get_flashed_messages() %}
+      {% for m in messages %}<p class="notice ok">{{ m }}</p>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <p>© {{ year }} Papa Meissa Ndiaye · AYMEI TECH · Dakar</p>
+    <p class="muted">Servi derrière Traefik, CrowdSec et Authentik · secrets gérés par HashiCorp Vault</p>
+  </footer>
+</body>
+</html>

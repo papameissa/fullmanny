@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Contact{% endblock %}
+{% block content %}
+<h1>Contact</h1>
+<p class="lead">Une question, un projet d'audit ou de formation pour AYMEI TECH ? Écrivez-moi.</p>
+{% if errors %}<div class="notice error">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+<form method="post" action="{{ url_for('contact') }}" class="form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="name">Nom</label>
+  <input id="name" name="name" value="{{ form.name }}" required maxlength="80" autocomplete="name">
+  <label for="email">E-mail</label>
+  <input id="email" name="email" type="email" value="{{ form.email }}" required maxlength="190" autocomplete="email">
+  <label for="message">Message</label>
+  <textarea id="message" name="message" rows="6" required minlength="10" maxlength="2000">{{ form.message }}</textarea>
+  <div class="trap" aria-hidden="true">
+    <label for="website">Ne pas remplir</label>
+    <input id="website" name="website" tabindex="-1" autocomplete="off">
+  </div>
+  <button type="submit" class="button">Envoyer</button>
+</form>
+<p class="muted">Votre message est enregistré avec un compte de base de données temporaire émis par Vault.</p>
+{% endblock %}

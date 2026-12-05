@@ -1,0 +1,29 @@
+name: Weekly external scan
+
+# Scans the production hostnames from outside, as an attacker would see them.
+# Set the repository variable SCAN_TARGETS, e.g. "https://auth.client.com https://status.client.com".
+on:
+  schedule:
+    - cron: "30 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nuclei:
+    if: vars.SCAN_TARGETS != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Nuclei scan (medium and above)
+        run: |
+          mkdir -p report
+          printf '%s\n' ${{ vars.SCAN_TARGETS }} > targets.txt
+          docker run --rm -v "$PWD:/work" projectdiscovery/nuclei:latest \
+            -l /work/targets.txt -severity medium,high,critical -o /work/report/nuclei.txt -silent || true
+          echo "## Findings" >> "$GITHUB_STEP_SUMMARY"
+          if [ -s report/nuclei.txt ]; then cat report/nuclei.txt >> "$GITHUB_STEP_SUMMARY"; else echo "No finding." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuclei-report
+          path: report/

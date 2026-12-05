@@ -1,0 +1,6 @@
+# AppSec (WAF) listener: Traefik's bouncer sends each request here before it reaches an app
+source: appsec
+listen_addr: 0.0.0.0:7422
+appsec_config: crowdsecurity/appsec-default
+labels:
+  type: appsec

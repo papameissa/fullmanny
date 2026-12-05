@@ -1,0 +1,6 @@
+<article class="card">
+  <span class="badge {{ p.status }}">{{ 'Testé' if p.status == 'tested' else 'En cours de test' }}</span>
+  <h3><a href="{{ url_for('project_detail', slug=p.slug) }}">{{ p.title }}</a></h3>
+  <p>{{ p.tagline }}</p>
+  <ul class="tags">{% for t in p.stack[:5] %}<li>{{ t }}</li>{% endfor %}</ul>
+</article>

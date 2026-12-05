@@ -1,0 +1,135 @@
+---
+- name: Harden the server and deploy the security stack
+  hosts: stack
+  become: true
+  vars_files:
+    - vars/main.yml
+    - vars/secrets.yml
+
+  handlers:
+    - name: Restart ssh
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
+
+  tasks:
+    # ---------------------------------------------------------------- System hardening
+    - name: Upgrade packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+
+    - name: Install base packages
+      ansible.builtin.apt:
+        name: [ufw, unattended-upgrades, git, make, python3, openssl, docker.io, docker-compose-v2]
+        state: present
+
+    - name: Enable automatic security updates
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        mode: "0644"
+
+    - name: Disable SSH password and root login
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-hardening.conf
+        content: |
+          PasswordAuthentication no
+          PermitRootLogin no
+          KbdInteractiveAuthentication no
+          MaxAuthTries 3
+        mode: "0644"
+      notify: Restart ssh
+
+    - name: Host firewall allows SSH, HTTP and HTTPS only
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: ["22", "80", "443"]
+
+    - name: Host firewall denies everything else
+      community.general.ufw:
+        state: enabled
+        policy: deny
+
+    - name: Let the deploy user run docker
+      ansible.builtin.user:
+        name: deploy
+        groups: docker
+        append: true
+
+    # ---------------------------------------------------------------- Stack deployment
+    - name: Create the stack directory
+      ansible.builtin.file:
+        path: "{{ stack_dir }}"
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0750"
+
+    - name: Fetch the stack
+      ansible.builtin.git:
+        repo: "{{ stack_repo }}"
+        dest: "{{ stack_dir }}"
+        version: "{{ stack_version }}"
+        force: false
+      become_user: deploy
+
+    - name: Write the production .env
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ stack_dir }}/.env"
+        owner: deploy
+        mode: "0600"
+
+    - name: Generate the Vault TLS certificate
+      ansible.builtin.command: make tls
+      args:
+        chdir: "{{ stack_dir }}"
+        creates: "{{ stack_dir }}/secrets/tls/vault.crt"
+
+    # Vault init is left to a human on purpose: the unseal keys must be handed out by people
+    - name: Start the stack
+      ansible.builtin.command: make up
+      args:
+        chdir: "{{ stack_dir }}"
+      become_user: deploy
+      changed_when: true
+
+    - name: Create backup and report directories
+      ansible.builtin.file:
+        path: "{{ stack_dir }}/{{ item }}"
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0750"
+      loop: [backups, reports]
+
+    - name: Nightly encrypted backup at 02:15
+      ansible.builtin.cron:
+        name: fullmanny backup
+        user: deploy
+        hour: "2"
+        minute: "15"
+        job: "cd {{ stack_dir }} && make backup >> {{ stack_dir }}/backups/backup.log 2>&1"
+
+    - name: Weekly restore test on Sunday 04:00 (a backup that never restored is not a backup)
+      ansible.builtin.cron:
+        name: fullmanny restore test
+        user: deploy
+        weekday: "0"
+        hour: "4"
+        minute: "0"
+        job: "cd {{ stack_dir }} && make restore-test >> {{ stack_dir }}/backups/restore-test.log 2>&1"
+
+    - name: Weekly vulnerability report on Monday 06:30
+      ansible.builtin.cron:
+        name: fullmanny scan
+        user: deploy
+        weekday: "1"
+        hour: "6"
+        minute: "30"
+        job: "cd {{ stack_dir }} && make scan >> {{ stack_dir }}/reports/scan.log 2>&1"
