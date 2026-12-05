@@ -1,6 +1,6 @@
 # Minimum versions without known vulnerabilities; Dependabot proposes upgrades
 flask>=3.1.1
 gunicorn>=23.0.0
-hvac>=2.3.0
+hvac>=2.4.0
 psycopg[binary]>=3.2.0
 pyyaml>=6.0.2
