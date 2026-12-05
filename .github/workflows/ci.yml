@@ -37,7 +37,7 @@ jobs:
           cp vars/secrets.example.yml vars/secrets.yml
           cp inventory.example.ini inventory.ini
           ansible-playbook site.yml --syntax-check
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
       - name: Terraform format and validation
         working-directory: infra/terraform
         run: |
