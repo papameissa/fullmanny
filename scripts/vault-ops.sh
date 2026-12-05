@@ -17,7 +17,7 @@ case "${1:-}" in
       "SELECT rolname AS account, rolvaliduntil AS expires FROM pg_roles WHERE rolname LIKE 'v-%' OR rolname = 'vault' ORDER BY rolname;"
     ;;
   revoke-db)
-    VAULT_TOKEN=$(admin_token) vault_cli lease revoke -prefix database/creds/fullmanny-app
+    VAULT_TOKEN=$(admin_token) vault_cli lease revoke -sync -prefix database/creds/fullmanny-app
     ok "Every database account issued to the site has been dropped; it will get a new one."
     ;;
   rotate-secret-id)

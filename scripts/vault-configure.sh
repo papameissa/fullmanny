@@ -40,7 +40,7 @@ fi
 vault_cli write database/roles/fullmanny-app \
   db_name=fullmanny \
   creation_statements="CREATE ROLE \"{{name}}\" WITH LOGIN PASSWORD '{{password}}' VALID UNTIL '{{expiration}}'; GRANT SELECT, INSERT ON messages TO \"{{name}}\"; GRANT USAGE ON SEQUENCE messages_id_seq TO \"{{name}}\";" \
-  revocation_statements="REVOKE ALL ON messages FROM \"{{name}}\"; REVOKE ALL ON SEQUENCE messages_id_seq FROM \"{{name}}\"; DROP ROLE IF EXISTS \"{{name}}\";" \
+  revocation_statements="REVOKE SELECT, INSERT ON messages FROM \"{{name}}\"; REVOKE USAGE ON SEQUENCE messages_id_seq FROM \"{{name}}\"; DROP ROLE IF EXISTS \"{{name}}\";" \
   default_ttl=1h max_ttl=24h >/dev/null
 
 info "4/6 Policies"
