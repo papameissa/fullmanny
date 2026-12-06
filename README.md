@@ -41,6 +41,26 @@ Testé sur Kali Linux, 4 Go de RAM :
 
 Les 12 bugs trouvés pendant ces tests, et leurs corrections, sont dans [docs/journal-des-bugs.md](docs/journal-des-bugs.md).
 
+## Captures
+
+Toutes les captures viennent des tests réels ; les clés et adresses personnelles sont masquées.
+
+| Le site | La sécurité en direct |
+|---|---|
+| ![Accueil](docs/captures/04-accueil.png) | ![Sécurité en direct](docs/captures/05-securite.png) |
+| **Espace admin derrière le SSO** | **Double authentification exigée** |
+| ![Connexion SSO](docs/captures/07-admin-sso.png) | ![Code MFA](docs/captures/20-mfa-code.png) |
+| **Tests de bout en bout : 26/26** | **Attaques bloquées par le WAF** |
+| ![e2e](docs/captures/12-e2e.png) | ![Attaques](docs/captures/13-attack.png) |
+| **OWASP ZAP : 0 échec** | **Bannissement CrowdSec** |
+| ![ZAP](docs/captures/14-zap.png) | ![CrowdSec](docs/captures/11-crowdsec.png) |
+| **Vault : comptes de base temporaires** | **Révocation, le site se rétablit seul** |
+| ![Comptes temporaires](docs/captures/09-db-roles.png) | ![Révocation](docs/captures/10-revoke.png) |
+| **Sauvegarde restaurée** | **Clés de Vault hors serveur** |
+| ![Restauration](docs/captures/15-restore.png) | ![Lockdown](docs/captures/16-lockdown.png) |
+
+Les autres captures (installation, descellement, MFA) sont dans [docs/captures](docs/captures), et l'état avant chaque correction de bug dans [docs/captures/bugs](docs/captures/bugs).
+
 ## Architecture
 
 ```mermaid

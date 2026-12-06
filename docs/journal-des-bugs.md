@@ -17,4 +17,6 @@ Fullmanny a été testé de bout en bout sur une machine Kali de 4 Go de RAM. Ch
 | 11 | `make restore-test` bloqué | Restic doit écrire un verrou, dépôt monté en lecture seule | Montage en lecture-écriture |
 | 12 | Connexion admin Vault : « permission denied » | Verrouillage anti-force brute de Vault après 5 échecs | `make vault-breakglass` lève le verrouillage en plus de réinitialiser le mot de passe |
 
+Captures de l'état avant correction : [bugs 3](captures/bugs/ban-test-mauvaise-passerelle.png), [8](captures/bugs/waf-avant-owasp-crs.png), [10](captures/bugs/zap-avant-corrections.png) et [premier passage de make e2e](captures/bugs/e2e-premier-passage.png).
+
 Les tests eux-mêmes ont aussi été corrigés : nom de compte Vault tronqué (`v-approle-fullmann`), attente de la synchronisation du bouncer CrowdSec, attente du site avant le scan ZAP.
