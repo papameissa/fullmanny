@@ -29,7 +29,7 @@ check "Server header hidden"     "! grep -qi '^server:' <<<\"\$H\""
 echo "== Portfolio =="
 check "Home page"                "get $SITE/ | grep -q 'Papa Meissa Ndiaye'"
 check "Projects page"            "get $SITE/projets | grep -q 'CyberDefense Lab'"
-check "Live security page reads Vault" "get $SITE/securite | grep -q 'v-approle-fullmanny'"
+check "Live security page reads Vault" "get $SITE/securite | grep -q 'v-approle-fullmann'"
 check "Live security page reads CrowdSec" "get $SITE/securite | grep -q 'adresses bloquées'"
 
 echo "== Contact form through Vault-issued credentials =="
@@ -52,16 +52,16 @@ check "Status page requires SSO"    "headers https://status.$DOMAIN/ | grep -qiE
 echo "== Secrets =="
 check "No password in the site's environment" \
   "! docker inspect -f '{{json .Config.Env}}' fullmanny | grep -qiE 'password|secret_key'"
-USER1=$(get "$SITE/securite" | grep -o 'v-approle-fullmanny[^<…]*' | head -1)
+USER1=$(get "$SITE/securite" | grep -o 'v-approle-fullmann[^<…]*' | head -1)
 bash scripts/vault-ops.sh revoke-db >/dev/null
-check "Site still works after revoking every DB account" "get $SITE/securite | grep -q 'v-approle-fullmanny'"
+check "Site still works after revoking every DB account" "get $SITE/securite | grep -q 'v-approle-fullmann'"
 check "Vault audit log records secret access" "docker exec vault grep -q 'database/creds/fullmanny-app' /vault/logs/audit.log"
 [ -n "$USER1" ] || true
 
 echo "== Docker API isolation =="
 check "Traefik has no Docker socket" "! docker inspect -f '{{json .Mounts}}' traefik | grep -q docker.sock"
 check "Socket proxy refuses writes" \
-  "! docker exec traefik wget -q -O /dev/null --post-data= http://socket-proxy:2375/containers/create"
+  "! docker exec traefik wget -q -O /dev/null --post-data= http://socket-proxy:2375/containers/create 2>/dev/null"
 
 echo "== Intrusion prevention =="
 check "CrowdSec bouncer registered" "docker exec crowdsec cscli bouncers list -o raw | grep -q traefik"

@@ -82,6 +82,7 @@ services:
         crowdsecurity/traefik crowdsecurity/http-cve
         crowdsecurity/base-http-scenarios crowdsecurity/whitelist-good-actors
         crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
+        crowdsecurity/appsec-crs-inband
       BOUNCER_KEY_traefik: ${CROWDSEC_BOUNCER_KEY:?Run make env}
     volumes:
       - ./config/crowdsec/acquis.yaml:/etc/crowdsec/acquis.d/traefik.yaml:ro
