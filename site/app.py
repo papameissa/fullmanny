@@ -29,6 +29,9 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Cross-Origin-Opener-Policy": "same-origin",
+    # Every resource is served by the site itself (CSP default-src 'self'), so cross-origin isolation costs nothing
+    "Cross-Origin-Embedder-Policy": "require-corp",
+    "Cross-Origin-Resource-Policy": "same-origin",
 }
 
 
@@ -145,6 +148,10 @@ def create_app(vault=None, repository=None, status=None, overrides=None):
     def headers(response):
         for name, value in SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)
+        # Pages carry a session cookie and live data: never store them in shared or browser caches.
+        # Static files (CSS) keep Flask's default caching.
+        if request.endpoint != "static":
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
         return response
 
     @app.errorhandler(404)
