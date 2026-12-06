@@ -13,7 +13,7 @@ trap cleanup EXIT
 echo "1/4 Restoring the latest snapshot"
 docker run --rm -e RESTIC_PASSWORD -e RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-/repo}" \
   -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY \
-  -v "$ROOT/backups/repo:/repo:ro" -v "$WORK:/restore" restic/restic \
+  -v "$ROOT/backups/repo:/repo" -v "$WORK:/restore" restic/restic \
   restore latest --target /restore >/dev/null
 DATA="$WORK/data"
 ls -lh "$DATA"
