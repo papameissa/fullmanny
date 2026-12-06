@@ -5,6 +5,7 @@ import threading
 import time
 import urllib.request
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 CACHE_SECONDS = 30
 
@@ -28,6 +29,7 @@ class SecurityStatus:
         self.bouncer_key_provider = bouncer_key_provider
         self._cache = (0.0, None)
         self._lock = threading.Lock()
+        self._refreshing = False
 
     def _get(self, url, headers=None, context=None):
         req = urllib.request.Request(url, headers=headers or {})
@@ -65,11 +67,33 @@ class SecurityStatus:
         except Exception:
             return {"ok": False}
 
+    def _collect(self):
+        # The three checks are independent: run them side by side so the slowest one sets the pace
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            vault, crowdsec, authentik = (pool.submit(f) for f in (self._vault, self._crowdsec, self._authentik))
+            return {"vault": vault.result(), "crowdsec": crowdsec.result(),
+                    "authentik": authentik.result(), "checked_at": time.strftime("%H:%M:%S")}
+
+    def _refresh(self):
+        try:
+            data = self._collect()
+            with self._lock:
+                self._cache = (time.time(), data)
+        finally:
+            with self._lock:
+                self._refreshing = False
+
     def snapshot(self):
+        """Stale-while-revalidate: visitors get the last snapshot at once, a background thread
+        refreshes it. Only the very first request after start waits for the checks."""
         with self._lock:
             stamp, data = self._cache
-            if data is None or time.time() - stamp > CACHE_SECONDS:
-                data = {"vault": self._vault(), "crowdsec": self._crowdsec(),
-                        "authentik": self._authentik(), "checked_at": time.strftime("%H:%M:%S")}
+            stale = data is None or time.time() - stamp > CACHE_SECONDS
+            if stale and data is not None and not self._refreshing:
+                self._refreshing = True
+                threading.Thread(target=self._refresh, daemon=True).start()
+        if data is None:
+            data = self._collect()
+            with self._lock:
                 self._cache = (time.time(), data)
-            return data
+        return data
