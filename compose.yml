@@ -190,6 +190,7 @@ networks:
       config:
         - subnet: 172.31.0.0/24
           # Dynamic addresses start at .128: .2 stays free for Traefik, whatever the start order
+          gateway: 172.31.0.1
           ip_range: 172.31.0.128/25
   backend:
     name: backend
