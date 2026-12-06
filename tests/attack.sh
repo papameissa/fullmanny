@@ -14,7 +14,9 @@ expect() {  # expect <label> <allowed codes regex> <curl args...>
   if [[ "$got" =~ ^($allowed)$ ]]; then echo "[OK]   $label -> $got"; else echo "[FAIL] $label -> $got"; FAILS=$((FAILS+1)); fi
 }
 
+# A ban lifted just before (ban-test) stays in the bouncer's cache for up to 15 s: wait for a clean 200
 for _ in $(seq 1 15); do [ "$(code "$SITE/projets")" = 200 ] && break; sleep 2; done
+
 echo "== Blocked by the WAF =="
 expect "SQL injection in query"        403 -G "$SITE/projets" --data-urlencode "id=1' OR '1'='1' --"
 expect "SQL injection UNION"           403 -G "$SITE/projets" --data-urlencode "q=1 UNION SELECT username,password FROM users"

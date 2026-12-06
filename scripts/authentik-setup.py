@@ -40,7 +40,7 @@ CTX = ssl._create_unverified_context() if ENV.get("MODE", "local") != "prod" els
 def api(method, path, body=None):
     req = urllib.request.Request(BASE + path, method=method, headers=HEADERS,
                                  data=json.dumps(body).encode() if body is not None else None)
-    with urllib.request.urlopen(req, context=CTX, timeout=90) as resp:  # nosec B310
+    with urllib.request.urlopen(req, context=CTX, timeout=90) as resp:  # nosec B310  (first boot on 4 GB RAM is slow)
         raw = resp.read()
         return json.loads(raw) if raw else {}
 

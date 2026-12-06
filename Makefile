@@ -6,7 +6,7 @@ APPS    := $(filter-out apps/_template/compose.yml,$(wildcard apps/*/compose.yml
 COMPOSE := docker compose -f compose.yml $(foreach f,$(APPS),-f $(f))
 
 .PHONY: help setup env tls config up sso down ps logs hosts add-app remove-app ban-test \
-        vault-init vault-configure vault-lockdown vault-unseal vault-status db-roles revoke-db \
+        vault-init vault-configure vault-lockdown vault-breakglass vault-unseal vault-status db-roles revoke-db \
         rotate-secret-id backup restore-test scan e2e attack zap test clean
 
 help: ## Show this help
@@ -51,6 +51,9 @@ vault-configure: ## Configure Vault for the site (audit, KV, PostgreSQL, AppRole
 
 vault-lockdown: ## Production: keys off the server, root token destroyed, admin login
 	@bash scripts/vault-lockdown.sh
+
+vault-breakglass: ## Lost admin password: 3 key holders reset it (temporary root token, revoked at once)
+	@bash scripts/vault-breakglass.sh
 
 vault-unseal: ## Unseal Vault after a restart
 	@bash scripts/vault-ops.sh unseal

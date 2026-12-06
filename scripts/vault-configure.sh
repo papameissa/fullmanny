@@ -37,6 +37,7 @@ if ! vault_cli read database/config/fullmanny >/dev/null 2>&1; then
   # From now on nobody knows the vault account's password
   vault_cli write -f database/rotate-root/fullmanny >/dev/null
 fi
+# Revoke exactly what was granted: vault is not the owner, so REVOKE ALL is refused by PostgreSQL
 vault_cli write database/roles/fullmanny-app \
   db_name=fullmanny \
   creation_statements="CREATE ROLE \"{{name}}\" WITH LOGIN PASSWORD '{{password}}' VALID UNTIL '{{expiration}}'; GRANT SELECT, INSERT ON messages TO \"{{name}}\"; GRANT USAGE ON SEQUENCE messages_id_seq TO \"{{name}}\";" \

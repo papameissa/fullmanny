@@ -13,10 +13,10 @@ Chaque étape indique la commande, le résultat attendu et s'il faut une capture
 | 7 | `make sso` (attendre ~2 min après l'étape 4) | `1/3`, `2/3`, `3/3` puis `SSO ready` | oui : `02-sso.png` |
 | 8 | `make ps` | Tout en `Up`, `vault` et `fullmanny` compris | oui : `03-ps.png` |
 | 9 | Firefox : `https://fullmanny.lab` | Page d'accueil, « Vault actif », « SSO actif » | oui : `04-accueil.png` |
-| 10 | Firefox : `https://fullmanny.lab/securite` | Compte `v-approle-fullmanny…`, durée restante | oui : `05-securite.png` |
+| 10 | Firefox : `https://fullmanny.lab/securite` | Compte `v-approle-fullmann…`, durée restante | oui : `05-securite.png` |
 | 11 | Envoyer un message sur `/contact` | « Merci, votre message a bien été envoyé » | oui : `06-contact.png` |
 | 12 | Firefox : `https://fullmanny.lab/admin` | Redirection vers Authentik ; connexion `akadmin` ; liste des messages | oui : `07-admin-sso.png` et `08-admin.png` |
-| 13 | `make db-roles` | Un compte `v-approle-fullmanny-…` avec sa date d'expiration | oui : `09-db-roles.png` |
+| 13 | `make db-roles` | Un compte `v-approle-fullmann-…` avec sa date d'expiration | oui : `09-db-roles.png` |
 | 14 | `make revoke-db` puis recharger `/securite` | Nouveau compte temporaire, le site fonctionne | oui : `10-revoke.png` |
 | 15 | `make ban-test` | `Before ban: 200`, `During ban: 403`, `[OK]` | oui : `11-crowdsec.png` |
 | 16 | `make e2e` | `All checks passed.` | oui : `12-e2e.png` |

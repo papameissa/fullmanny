@@ -17,11 +17,13 @@ case "${1:-}" in
       "SELECT rolname AS account, rolvaliduntil AS expires FROM pg_roles WHERE rolname LIKE 'v-%' OR rolname = 'vault' ORDER BY rolname;"
     ;;
   revoke-db)
-    VAULT_TOKEN=$(admin_token) vault_cli lease revoke -sync -prefix database/creds/fullmanny-app
+    # Stop here if the login fails: $(...) alone would swallow the error and run with an empty token
+    VAULT_TOKEN=$(admin_token) || exit 1
+    VAULT_TOKEN=$VAULT_TOKEN vault_cli lease revoke -sync -prefix database/creds/fullmanny-app
     ok "Every database account issued to the site has been dropped; it will get a new one."
     ;;
   rotate-secret-id)
-    VAULT_TOKEN=$(admin_token); export VAULT_TOKEN
+    VAULT_TOKEN=$(admin_token) || exit 1; export VAULT_TOKEN
     old=$(cat "$ROOT_DIR/secrets/approle.accessor")
     resp=$(vault_cli write -f -format=json auth/approle/role/fullmanny/secret-id)
     echo "$resp" | json_field "['data']['secret_id']" | tr -d '\n' \
@@ -33,7 +35,8 @@ case "${1:-}" in
     ;;
   snapshot)
     stamp=$(date +%Y%m%d-%H%M)
-    VAULT_TOKEN=$(admin_token) vault_cli operator raft snapshot save "/vault/backup/vault-$stamp.snap"
+    VAULT_TOKEN=$(admin_token) || exit 1
+    VAULT_TOKEN=$VAULT_TOKEN vault_cli operator raft snapshot save "/vault/backup/vault-$stamp.snap"
     ok "Snapshot saved to backups/vault-$stamp.snap"
     ;;
   *)

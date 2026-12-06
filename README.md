@@ -25,6 +25,22 @@ La page **Sécurité en direct** du site affiche, à l'instant, les adresses blo
 
 Limites connues : pas de SIEM (ELK/Wazuh ne tiennent pas dans 4 Go de RAM, voir le projet CyberDefense Lab) et un seul serveur.
 
+## Résultats des tests
+
+Testé sur Kali Linux, 4 Go de RAM :
+
+| Test | Résultat |
+|---|---|
+| `make e2e` | 26/26 vérifications réussies |
+| `make attack` | Injections SQL, XSS, `.env`, `.git` bloqués ; trafic normal en 200 |
+| `make zap` (OWASP ZAP) | 0 échec, 66 contrôles réussis, 2 avertissements informatifs |
+| `make ban-test` | 200 avant, 403 pendant le bannissement |
+| `make revoke-db` | Comptes de base révoqués, le site se rétablit seul |
+| `make restore-test` | Sauvegarde restaurée dans une base jetable |
+| `make vault-lockdown` puis `make vault-breakglass` | Clés hors serveur, récupération d'urgence avec 3 clés |
+
+Les 12 bugs trouvés pendant ces tests, et leurs corrections, sont dans [docs/journal-des-bugs.md](docs/journal-des-bugs.md).
+
 ## Architecture
 
 ```mermaid

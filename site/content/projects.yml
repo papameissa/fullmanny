@@ -2,7 +2,7 @@
 - slug: fullmanny
   title: Fullmanny
   tagline: Ce site, et la plateforme sécurisée qui le fait tourner
-  status: in-progress
+  status: tested
   repo: https://github.com/papameissa/fullmanny
   stack: [Traefik, CrowdSec AppSec, Authentik, HashiCorp Vault, PostgreSQL, Flask, GitHub Actions]
   problem: >-
@@ -14,9 +14,11 @@
     admin protégé par SSO et double authentification, aucun mot de passe dans le code grâce
     à Vault, dont les clés ne sont pas stockées sur le serveur.
   results:
-    - La page Sécurité affiche en direct les attaques bloquées et l'état des composants
-    - Les messages de contact sont écrits avec un compte PostgreSQL temporaire émis par Vault
-    - Chaque push passe par un pipeline DevSecOps (tests, Bandit, pip-audit, Trivy, ZAP)
+    - 26/26 vérifications de bout en bout réussies (HTTPS, en-têtes, SSO, Vault, CrowdSec, WAF, isolation Docker)
+    - Injections SQL et XSS bloquées par OWASP CRS (403) ; scan OWASP ZAP sans aucun échec (66 contrôles réussis)
+    - Incident simulé : tous les comptes de base révoqués, le site obtient seul un nouveau compte
+    - Sauvegarde chiffrée restaurée avec succès dans une base jetable
+    - Clés de Vault hors serveur ; procédure d'urgence (break-glass) testée
 
 - slug: pme-secure-stack
   title: PME Secure Stack

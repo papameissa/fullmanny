@@ -179,3 +179,33 @@ def test_repository_recovers_from_revoked_account():
 
     Repo("db", "fullmanny", vault).latest()
     assert calls == ["v-approle-fullmanny-1", "v-approle-fullmanny-2"]
+
+
+def test_status_page_never_waits_on_slow_checks():
+    import status as status_mod
+    from status import SecurityStatus
+
+    s = SecurityStatus(vault=None, vault_addr="", vault_cacert=None, crowdsec_url="",
+                       authentik_health_url="", bouncer_key_provider=lambda: "")
+    calls = []
+
+    def slow_collect():
+        calls.append(1)
+        time.sleep(0.3)
+        return {"n": len(calls)}
+
+    s._collect = slow_collect
+    assert s.snapshot() == {"n": 1}                     # first request: nothing cached, waits once
+    s._cache = (time.time() - status_mod.CACHE_SECONDS - 1, {"n": 1})
+    started = time.time()
+    assert s.snapshot() == {"n": 1}                     # stale: served at once...
+    assert time.time() - started < 0.1
+    time.sleep(0.5)
+    assert s.snapshot() == {"n": 2}                     # ...and refreshed in the background
+
+
+def test_pages_are_not_cached_and_isolated(client):
+    response = client.get("/")
+    assert "no-store" in response.headers["Cache-Control"]
+    assert response.headers["Cross-Origin-Embedder-Policy"] == "require-corp"
+    assert client.get("/static/style.css").headers.get("Cache-Control", "").find("no-store") == -1

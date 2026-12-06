@@ -8,6 +8,7 @@ IP=172.31.0.1   # gateway of the edge network: the source address of local reque
 
 code() { curl -sk -o /dev/null -w '%{http_code}' --resolve "$DOMAIN:443:127.0.0.1" "$URL"; }
 
+# The site must answer first: Traefik only routes to containers that passed their health check
 for _ in $(seq 1 30); do [ "$(code)" = 200 ] && break; sleep 3; done
 before=$(code)
 echo "Before ban: HTTP $before"

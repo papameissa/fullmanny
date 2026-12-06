@@ -1,10 +1,10 @@
 FROM python:3.12-slim
 
-# The root filesystem is read-only: anything written under $HOME (gunicorn control socket) goes to the tmpfs
-ENV HOME=/tmp \
-    PYTHONDONTWRITEBYTECODE=1 \
+# The root filesystem is read-only: anything written under $HOME (gunicorn's control socket) goes to the tmpfs
+ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    HOME=/tmp
 
 # OS security updates and an unprivileged user (uid matches the AppRole secret files)
 RUN apt-get update \

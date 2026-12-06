@@ -11,6 +11,7 @@ cleanup() { docker rm -f "$DB" >/dev/null 2>&1 || true; sudo rm -rf "$WORK"; }
 trap cleanup EXIT
 
 echo "1/4 Restoring the latest snapshot"
+# Read-write mount: even a restore writes a lock file so it cannot race a running backup
 docker run --rm -e RESTIC_PASSWORD -e RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-/repo}" \
   -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY \
   -v "$ROOT/backups/repo:/repo" -v "$WORK:/restore" restic/restic \

@@ -190,8 +190,10 @@ networks:
     ipam:
       config:
         - subnet: 172.31.0.0/24
-          # Dynamic addresses start at .128: .2 stays free for Traefik, whatever the start order
+          # Without an explicit gateway Docker takes the first address of ip_range (.128),
+          # which would change the source address of local requests seen by Traefik
           gateway: 172.31.0.1
+          # Dynamic addresses start at .128: .2 stays free for Traefik, whatever the start order
           ip_range: 172.31.0.128/25
   backend:
     name: backend

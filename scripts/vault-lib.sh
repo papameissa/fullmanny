@@ -37,8 +37,12 @@ admin_token() {
   local pw
   read -rsp "Vault admin password: " pw </dev/tty; echo >&2
   printf '%s' "$pw" | json_body password \
-    | vault_api -X POST --data @- "$API/auth/userpass/login/admin" \
-    | json_field "['auth']['client_token']" || fail "Vault login failed"
+    | curl -s --cacert "$CA_CERT" -X POST --data @- "$API/auth/userpass/login/admin" \
+    | python3 -c 'import json,sys
+d = json.load(sys.stdin)
+if "auth" not in d or not d["auth"]:
+    sys.exit("Vault login failed: " + "; ".join(d.get("errors", ["no answer"])))
+print(d["auth"]["client_token"])' || exit 1
 }
 
 # Unseal with keys from the init file, or typed by key holders once the file is gone

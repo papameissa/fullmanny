@@ -7,6 +7,7 @@ DOMAIN=$(grep '^DOMAIN=' "$ROOT/.env" | cut -d= -f2)
 
 names="auth status traefik www"
 for d in "$ROOT"/apps/*/; do
+  # The site itself is served on the apex domain, not on a subdomain
   n=$(basename "$d"); case "$n" in _template|fullmanny) ;; *) names="$names $n" ;; esac
 done
 
