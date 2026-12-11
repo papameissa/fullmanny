@@ -1,6 +1,16 @@
 # Fullmanny platform: security stack + secrets manager. Apps live in apps/<name>/compose.yml.
 name: fullmanny
 
+# Every container: no privilege gain through setuid binaries, and logs capped so a flood cannot fill the disk
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 x-authentik-env: &authentik-env
   AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?Run make env}
   AUTHENTIK_POSTGRESQL__HOST: authentik-db
@@ -17,6 +27,7 @@ x-authentik-env: &authentik-env
 
 services:
   traefik:
+    <<: *hardening
     image: traefik:${TRAEFIK_TAG:-v3.7}
     container_name: traefik
     restart: unless-stopped
@@ -61,6 +72,7 @@ services:
   # Read-only gate to the Docker API: Traefik can list containers, but cannot create,
   # exec into or delete anything, so a Traefik compromise does not become host root.
   socket-proxy:
+    <<: *hardening
     image: tecnativa/docker-socket-proxy:${SOCKET_PROXY_TAG:-latest}
     container_name: socket-proxy
     restart: unless-stopped
@@ -74,6 +86,7 @@ services:
       - docker-api
 
   crowdsec:
+    <<: *hardening
     image: crowdsecurity/crowdsec:${CROWDSEC_TAG:-latest}
     container_name: crowdsec
     restart: unless-stopped
@@ -94,6 +107,7 @@ services:
       - edge
 
   authentik-db:
+    <<: *hardening
     image: postgres:16-alpine
     container_name: authentik-db
     restart: unless-stopped
@@ -112,6 +126,7 @@ services:
       retries: 10
 
   authentik-server:
+    <<: *hardening
     image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.8.5}
     container_name: authentik-server
     restart: unless-stopped
@@ -127,7 +142,7 @@ services:
       - traefik.enable=true
       - traefik.docker.network=edge
       - traefik.http.routers.authentik.rule=Host(`auth.${DOMAIN}`)
-      - traefik.http.routers.authentik.middlewares=public@file
+      - traefik.http.routers.authentik.middlewares=login@file
       - traefik.http.routers.authentik.service=authentik
       # Outpost endpoints must answer on every protected host
       - traefik.http.routers.authentik-outpost.rule=PathPrefix(`/outpost.goauthentik.io/`)
@@ -136,6 +151,7 @@ services:
       - traefik.http.services.authentik.loadbalancer.server.port=9000
 
   authentik-worker:
+    <<: *hardening
     image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.8.5}
     container_name: authentik-worker
     restart: unless-stopped
@@ -148,6 +164,7 @@ services:
         condition: service_healthy
 
   vault:
+    <<: *hardening
     image: hashicorp/vault:${VAULT_TAG:-1.18}
     container_name: vault
     restart: unless-stopped
@@ -171,6 +188,7 @@ services:
         ipv4_address: 172.32.0.10
 
   uptime-kuma:
+    <<: *hardening
     image: louislam/uptime-kuma:${UPTIME_KUMA_TAG:-1}
     container_name: uptime-kuma
     restart: unless-stopped

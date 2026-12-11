@@ -5,7 +5,7 @@ export
 APPS    := $(filter-out apps/_template/compose.yml,$(wildcard apps/*/compose.yml))
 COMPOSE := docker compose -f compose.yml $(foreach f,$(APPS),-f $(f))
 
-.PHONY: help setup env tls config up sso down ps logs hosts add-app remove-app ban-test \
+.PHONY: help setup env tls config up sso down ps logs hosts add-app remove-app ban-test harden preflight \
         vault-init vault-configure vault-lockdown vault-breakglass vault-unseal vault-status db-roles revoke-db \
         rotate-secret-id backup restore-test scan e2e attack zap test clean
 
@@ -96,6 +96,12 @@ remove-app: ## Unplug an app: NAME=wiki
 
 ban-test: ## Prove the CrowdSec bouncer works (bans then unbans this host)
 	@bash tests/ban-test.sh
+
+harden: ## Production server: SSH keys only, automatic updates, host firewall (run with sudo)
+	@bash scripts/harden-host.sh
+
+preflight: ## Production: checks before going online (secrets out of Git, Vault locked down, ports)
+	@bash scripts/preflight.sh
 
 backup: ## Encrypted backup with restic (local folder or S3)
 	@bash scripts/backup.sh

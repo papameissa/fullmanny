@@ -62,12 +62,18 @@ def repo():
 @pytest.fixture
 def client(repo):
     app = create_app(vault=FakeVault(), repository=repo, status=FakeStatus(),
-                     overrides={"TESTING": True, "SESSION_COOKIE_SECURE": False})
+                     overrides={"TESTING": True, "SESSION_COOKIE_SECURE": False,
+                                "CONTACT_MIN_SECONDS": 0})
     return app.test_client()
 
 
 def csrf(client):
     client.get("/contact")
+    with client.session_transaction() as sess:
+        return sess["csrf_token"]
+
+
+def csrf_token_only(client):
     with client.session_transaction() as sess:
         return sess["csrf_token"]
 
@@ -129,6 +135,32 @@ def test_contact_validation(client, repo):
 def test_contact_honeypot_drops_bots(client, repo):
     send(client, website="http://spam.example")
     assert not repo.rows
+
+
+def test_contact_too_fast_is_dropped(repo):
+    app = create_app(vault=FakeVault(), repository=repo, status=FakeStatus(),
+                     overrides={"TESTING": True, "SESSION_COOKIE_SECURE": False, "CONTACT_MIN_SECONDS": 60})
+    bot = app.test_client()
+    assert send(bot).status_code == 302  # looks like a success to the bot
+    assert not repo.rows
+
+
+def test_contact_without_form_view_is_dropped(client, repo):
+    csrf(client)
+    with client.session_transaction() as sess:
+        sess.pop("form_shown_at")
+    client.post("/contact", data={"csrf_token": csrf_token_only(client), "name": "Awa Diop",
+                                  "email": "awa@example.com", "message": "Bonjour, un message direct."})
+    assert not repo.rows
+
+
+def test_security_txt(client):
+    resp = client.get("/.well-known/security.txt")
+    body = resp.get_data(as_text=True)
+    assert resp.status_code == 200 and resp.mimetype == "text/plain"
+    assert "Contact: http://localhost/contact" in body
+    expires = datetime.strptime(body.split("Expires: ")[1].split("\n")[0], "%Y-%m-%dT%H:%M:%SZ")
+    assert expires > datetime.now()
 
 
 def test_contact_rate_limit(client):
@@ -209,3 +241,8 @@ def test_pages_are_not_cached_and_isolated(client):
     assert "no-store" in response.headers["Cache-Control"]
     assert response.headers["Cross-Origin-Embedder-Policy"] == "require-corp"
     assert client.get("/static/style.css").headers.get("Cache-Control", "").find("no-store") == -1
+
+
+def test_security_page_hides_software_versions(client):
+    # Exact versions help an attacker pick a matching exploit
+    assert "1.18.0" not in client.get("/securite").get_data(as_text=True)

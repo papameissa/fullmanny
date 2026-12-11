@@ -14,7 +14,7 @@
   <article class="card">
     <h3><span class="dot {{ 'up' if live.vault.ok else 'down' }}"></span> HashiCorp Vault</h3>
     {% if live.vault.ok %}
-      <p>Version {{ live.vault.version }}, descellé.</p>
+      <p>Descellé et opérationnel.</p>
       <p>Ce site lit sa base avec le compte temporaire <code>{{ live.vault.db_user }}</code>,
          valable encore <strong>{{ live.vault.ttl_minutes }} min</strong>.</p>
     {% else %}<p>Indisponible ou scellé.</p>{% endif %}

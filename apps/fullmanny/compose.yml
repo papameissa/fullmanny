@@ -1,6 +1,17 @@
 # Fullmanny portfolio: the site, its database, and its Vault identity
+# Every container: no privilege gain through setuid binaries, and logs capped so a flood cannot fill the disk
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
   fullmanny:
+    <<: *hardening
     build: ./site
     image: fullmanny-site:local
     container_name: fullmanny
@@ -39,6 +50,7 @@ services:
       - traefik.http.routers.fullmanny-admin.priority=500
 
   fullmanny-db:
+    <<: *hardening
     image: postgres:16-alpine
     container_name: fullmanny-db
     restart: unless-stopped

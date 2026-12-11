@@ -14,12 +14,14 @@ La page **Sécurité en direct** du site affiche, à l'instant, les adresses blo
 
 | Couche | Mesure | Vérifiée par |
 |---|---|---|
-| Réseau | HTTPS imposé, TLS 1.2 minimum, en-têtes stricts | `make e2e` |
+| Réseau | HTTPS imposé, TLS 1.2 minimum avec chiffrements AEAD à confidentialité persistante uniquement, en-têtes stricts | `make e2e` |
+| Déni de service | Budget de requêtes par IP (plus strict sur la page de connexion SSO), journaux Docker plafonnés pour qu'un flot ne remplisse pas le disque | `make e2e` |
 | Pare-feu applicatif | CrowdSec AppSec : injections SQL, XSS, CVE connues ; bloque si le WAF tombe | `make attack` |
 | Réputation | CrowdSec bannit les adresses qui récidivent | `make ban-test` |
 | Identité | `/admin` derrière SSO + double authentification | `make e2e` |
 | Secrets | Vault, comptes PostgreSQL d'une heure, clés de descellement hors serveur | `make e2e`, `make vault-lockdown` |
-| Conteneurs | Site en lecture seule et non-root ; Traefik sans accès direct au socket Docker | `make e2e` |
+| Formulaire de contact | Jeton CSRF, champ piège, délai minimal de saisie, 3 messages par IP toutes les 10 min ; robots ignorés en silence | `make test`, `make e2e` |
+| Conteneurs | Aucun conteneur ne peut gagner de privilèges (`no-new-privileges`) ; site en lecture seule et non-root ; Traefik sans accès direct au socket Docker ; versions des logiciels non affichées | `make e2e`, `make test` |
 | Sauvegardes | Chiffrées, et restaurées chaque semaine dans une base jetable | `make restore-test` |
 | Code | Gitleaks, Bandit, pip-audit, Trivy, ZAP à chaque push | CI |
 
@@ -31,7 +33,7 @@ Testé sur Kali Linux, 4 Go de RAM :
 
 | Test | Résultat |
 |---|---|
-| `make e2e` | 26/26 vérifications réussies |
+| `make e2e` | 32/32 vérifications réussies |
 | `make attack` | Injections SQL, XSS, `.env`, `.git` bloqués ; trafic normal en 200 |
 | `make zap` (OWASP ZAP) | 0 échec, 66 contrôles réussis, 2 avertissements informatifs |
 | `make ban-test` | 200 avant, 403 pendant le bannissement |
@@ -39,7 +41,7 @@ Testé sur Kali Linux, 4 Go de RAM :
 | `make restore-test` | Sauvegarde restaurée dans une base jetable |
 | `make vault-lockdown` puis `make vault-breakglass` | Clés hors serveur, récupération d'urgence avec 3 clés |
 
-Les 12 bugs trouvés pendant ces tests, et leurs corrections, sont dans [docs/journal-des-bugs.md](docs/journal-des-bugs.md).
+Les 12 bugs trouvés pendant ces tests, les 2 tests trompeurs démasqués, et leurs corrections, sont dans [docs/journal-des-bugs.md](docs/journal-des-bugs.md).
 
 ## Captures
 
@@ -126,6 +128,8 @@ make scan              # rapport de vulnérabilités (Trivy + Nuclei)
 Le socle reste générique : `make add-app NAME=wiki IMAGE=requarks/wiki:2 PORT=3000`. Voir [docs/ajouter-une-application.md](docs/ajouter-une-application.md).
 
 ## Mise en production
+
+Sur un serveur gratuit (Oracle Cloud Always Free + DuckDNS), le guide pas à pas est dans [docs/mise-en-ligne.md](docs/mise-en-ligne.md) : `make harden` durcit le serveur, `make preflight` vérifie tout avant l'ouverture (secrets absents de Git, Vault verrouillé, sauvegardes hors du serveur, ports exposés). Le site publie aussi un `/.well-known/security.txt` pour signaler une faille.
 
 Le test d'intrusion manuel à faire avant la mise en ligne est décrit dans [docs/pentest.md](docs/pentest.md).
 

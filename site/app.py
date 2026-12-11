@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 from collections import defaultdict, deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
@@ -122,7 +122,9 @@ def create_app(vault=None, repository=None, status=None, overrides=None):
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     app.config.update(SECRET_KEY=config["flask_secret_key"], SESSION_COOKIE_HTTPONLY=True,
                       SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=True,
-                      MAX_CONTENT_LENGTH=16 * 1024)
+                      MAX_CONTENT_LENGTH=16 * 1024,
+                      # Humans need more than a few seconds to write a message; scripts post instantly
+                      CONTACT_MIN_SECONDS=3)
     app.config.update(overrides or {})
 
     projects = load_projects()
@@ -184,13 +186,20 @@ def create_app(vault=None, repository=None, status=None, overrides=None):
     @app.route("/contact", methods=["GET", "POST"])
     def contact():
         if request.method == "GET":
+            # Signed session cookie: a bot cannot backdate this timestamp
+            session["form_shown_at"] = time.time()
             return render_template("contact.html", form={})
         sent = request.form.get("csrf_token", "").encode()
         if not sent or not hmac.compare_digest(sent, session.get("csrf_token", "").encode()):
             abort(400)
         form = {k: request.form.get(k, "").strip() for k in ("name", "email", "message")}
-        if request.form.get("website"):  # hidden field: only bots fill it in
-            log_event("Contact form spam trapped", "contact_spam", "failure", logging.WARNING)
+        shown_at = session.get("form_shown_at")
+        too_fast = shown_at is None or time.time() - shown_at < app.config["CONTACT_MIN_SECONDS"]
+        # Hidden field only bots fill in, or a form posted faster than a human can type.
+        # The redirect looks like a success so the bot learns nothing.
+        if request.form.get("website") or too_fast:
+            reason = "honeypot" if request.form.get("website") else "too fast"
+            log_event(f"Contact form spam trapped ({reason})", "contact_spam", "failure", logging.WARNING)
             return redirect(url_for("contact"))
         errors = []
         if not 2 <= len(form["name"]) <= 80:
@@ -209,6 +218,16 @@ def create_app(vault=None, repository=None, status=None, overrides=None):
         log_event("Contact message stored", "contact_message", "success")
         flash("Merci, votre message a bien été envoyé.")
         return redirect(url_for("contact"))
+
+    @app.route("/.well-known/security.txt")
+    def security_txt():
+        # RFC 9116: tells researchers how to report a flaw; Expires is rolled forward on every request
+        expires = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=180)
+        body = (f"Contact: {url_for('contact', _external=True)}\n"
+                f"Expires: {expires.isoformat().replace('+00:00', 'Z')}\n"
+                "Preferred-Languages: fr, en\n"
+                f"Canonical: {url_for('security_txt', _external=True)}\n")
+        return body, 200, {"Content-Type": "text/plain; charset=utf-8"}
 
     @app.route("/admin")
     def admin():

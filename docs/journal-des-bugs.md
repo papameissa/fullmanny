@@ -20,3 +20,13 @@ Fullmanny a été testé de bout en bout sur une machine Kali de 4 Go de RAM. Ch
 Captures de l'état avant correction : [bugs 3](captures/bugs/ban-test-mauvaise-passerelle.png), [8](captures/bugs/waf-avant-owasp-crs.png), [10](captures/bugs/zap-avant-corrections.png) et [premier passage de make e2e](captures/bugs/e2e-premier-passage.png).
 
 Les tests eux-mêmes ont aussi été corrigés : nom de compte Vault tronqué (`v-approle-fullmann`), attente de la synchronisation du bouncer CrowdSec, attente du site avant le scan ZAP.
+
+## Deux tests qui mentaient
+
+Un test qui ne peut pas échouer ne prouve rien. Ces deux-là ont été trouvés en relisant les résultats, pas seulement la dernière ligne.
+
+| # | Symptôme | Cause | Correction |
+|---|---|---|---|
+| 13 | « Site still works after revoking every DB account » en `[OK]` alors que la connexion admin à Vault venait d'échouer | Le test ignorait le code retour de `revoke-db` : le site marchait simplement avec son ancien compte | Trois vérifications : la révocation a réussi, les anciens comptes ont disparu de PostgreSQL (par leur nom complet), le site reprend avec un compte neuf |
+| 14 | « Request flood is rate limited » vert puis rouge d'un passage à l'autre | Un `curl` et une poignée de main TLS par requête : sur 4 Go de RAM, 250 requêtes duraient plus de 5 s et le budget avait le temps de se recharger | Un seul `curl` envoie 400 requêtes sur des connexions réutilisées, en moins d'une seconde |
+
